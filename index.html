@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>尾崎さん仲良し度バトル！</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: rgba(255,255,255,0.1);
+    --accent: #ff6b35;
+    --accent2: #ffd23f;
+    --text: #f0ede8;
+    --muted: #888;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Noto Sans JP', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  /* noise overlay */
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 0; opacity: 0.5; }
+
+  .wrap { max-width: 640px; margin: 0 auto; padding: 2rem 1rem 4rem; position: relative; z-index: 1; }
+
+  /* header */
+  .header { text-align: center; margin-bottom: 2.5rem; }
+  .header-badge { display: inline-block; background: var(--accent); color: #000; font-size: 11px; font-weight: 700; letter-spacing: 0.15em; padding: 4px 12px; border-radius: 99px; margin-bottom: 1rem; }
+  h1 { font-family: 'Dela Gothic One', sans-serif; font-size: clamp(2rem, 8vw, 3.2rem); line-height: 1.1; letter-spacing: -0.02em; }
+  h1 span { color: var(--accent); }
+  .subtitle { font-size: 13px; color: var(--muted); margin-top: 0.5rem; }
+
+  /* players */
+  .section-label { font-size: 11px; letter-spacing: 0.15em; color: var(--muted); text-transform: uppercase; margin-bottom: 0.75rem; font-weight: 500; }
+  .players-wrap { background: var(--surface); border: 0.5px solid var(--border); border-radius: 16px; padding: 1.25rem; margin-bottom: 1.5rem; }
+  .player-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; min-height: 36px; align-items: center; }
+  .player-chip { border: 0.5px solid var(--border); background: var(--surface2); border-radius: 99px; padding: 6px 16px; font-size: 13px; cursor: pointer; color: var(--muted); transition: all 0.15s; }
+  .player-chip:hover { border-color: var(--accent); color: var(--text); }
+  .player-chip.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+  .add-row { display: flex; gap: 8px; }
+  .add-row input { flex: 1; background: var(--surface2); border: 0.5px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: var(--text); font-family: inherit; outline: none; }
+  .add-row input:focus { border-color: var(--accent); }
+  .add-row button { background: var(--accent); color: #000; border: none; border-radius: 10px; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .add-row button:hover { background: #ff8555; }
+
+  /* score table */
+  .table-wrap { border: 0.5px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 1.5rem; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: var(--surface); font-size: 11px; letter-spacing: 0.1em; color: var(--muted); padding: 10px 14px; text-align: left; font-weight: 500; border-bottom: 0.5px solid var(--border); }
+  thead th:last-child { text-align: center; }
+  tbody tr { border-bottom: 0.5px solid var(--border); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  td { padding: 11px 14px; vertical-align: middle; }
+  .item-name { font-size: 13px; line-height: 1.4; }
+  .item-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .tier-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+  .t-normal { background: rgba(255,255,255,0.07); color: var(--muted); }
+  .t-good { background: rgba(80,200,120,0.15); color: #50c878; }
+  .t-great { background: rgba(80,150,255,0.15); color: #5096ff; }
+  .t-epic { background: rgba(170,100,255,0.15); color: #aa64ff; }
+  .t-legend { background: rgba(255,180,50,0.15); color: #ffb432; }
+  .t-god { background: rgba(255,80,80,0.15); color: #ff5050; }
+  .cat-label { font-size: 10px; color: var(--muted); }
+  .pts-cell { text-align: right; white-space: nowrap; }
+  .pts { font-weight: 700; font-size: 15px; font-family: 'Dela Gothic One', sans-serif; }
+  .check-cell { text-align: center; }
+  .check-btn { background: none; border: none; cursor: pointer; font-size: 20px; padding: 2px 5px; line-height: 1; }
+  .check-btn.disabled { cursor: default; opacity: 0.4; }
+
+  /* totals */
+  .totals-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .total-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 14px; padding: 1rem; }
+  .total-card.me { border-color: var(--accent); }
+  .total-name { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .total-pts { font-family: 'Dela Gothic One', sans-serif; font-size: 2rem; color: var(--text); }
+  .total-pts span { font-size: 13px; font-weight: 400; color: var(--muted); font-family: 'Noto Sans JP', sans-serif; }
+  .crown { font-size: 12px; margin-left: 4px; }
+
+  /* legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 2rem; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+
+  /* footer */
+  .footer { text-align: center; font-size: 11px; color: rgba(255,255,255,0.2); margin-top: 3rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="header-badge">🔥 FRIENDSHIP BATTLE</div>
+    <h1>尾崎さん<br><span>仲良し度</span>バトル！</h1>
+    <p class="subtitle">誰が一番仲良くなれるか。さあ勝負だ。</p>
+  </div>
+
+  <div class="players-wrap">
+    <div class="section-label">参加者</div>
+    <div class="player-row" id="player-row"></div>
+    <div class="add-row">
+      <input id="new-name" placeholder="名前を入力（8文字以内）" maxlength="8" onkeydown="if(event.key==='Enter')addPlayer()" />
+      <button onclick="addPlayer()">＋ 追加</button>
+    </div>
+  </div>
+
+  <div class="section-label" style="margin-bottom:0.75rem;">得点表</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:50%">行動</th>
+          <th style="width:13%;text-align:right;">点数</th>
+          <th style="width:37%">達成チェック</th>
+        </tr>
+      </thead>
+      <tbody id="score-body"></tbody>
+    </table>
+  </div>
+
+  <div class="section-label" style="margin-bottom:0.75rem;">スコアボード</div>
+  <div class="totals-wrap" id="totals-wrap"></div>
+
+  <div class="footer">🍺 楽しい夜を！ powered by friendship</div>
+</div>
+
+<script>
+const items = [
+  { label: '「尾崎さん」と呼ぶ', pts: 1, cat: '呼び方', tier: 'normal' },
+  { label: '「先輩」と呼ぶ', pts: 2, cat: '呼び方', tier: 'normal' },
+  { label: '自分からネタを話して笑わせる', pts: 3, cat: 'コミュニケーション', tier: 'normal' },
+  { label: '尾崎さんの趣味・好きなものを聞き出す', pts: 3, cat: 'コミュニケーション', tier: 'normal' },
+  { label: '内輪ネタを共有する', pts: 3, cat: 'コミュニケーション', tier: 'normal' },
+  { label: '「ひーちゃろ」と呼ぶ', pts: 5, cat: '呼び方', tier: 'good' },
+  { label: '尾崎さんから話しかけてもらう', pts: 5, cat: '相手から来た', tier: 'good' },
+  { label: '尾崎さんに飲み物を注いでもらう', pts: 5, cat: '相手から来た', tier: 'good' },
+  { label: '2人きりのトークが1分以上続く', pts: 5, cat: 'コミュニケーション', tier: 'good' },
+  { label: '会話中に爆笑が止まらない瞬間を作る', pts: 5, cat: 'コミュニケーション', tier: 'good' },
+  { label: '尾崎さんの前でドジ・失敗をする（人間味を見せた）', pts: 5, cat: '特別', tier: 'good' },
+  { label: '一緒に写真を撮る', pts: 8, cat: '特別', tier: 'good' },
+  { label: '「ちゃろ」と呼ぶ', pts: 10, cat: '呼び方', tier: 'great' },
+  { label: '名前で呼んでもらう', pts: 10, cat: '相手から来た', tier: 'great' },
+  { label: '「またきてね」と言われる', pts: 10, cat: '相手から来た', tier: 'great' },
+  { label: '連絡先を交換する', pts: 15, cat: '特別', tier: 'great' },
+  { label: '帰り際にハイタッチ or 握手', pts: 15, cat: 'ボディランゲージ', tier: 'great' },
+  { label: '肩を組む', pts: 20, cat: 'ボディランゲージ', tier: 'epic' },
+  { label: '尾崎さんに「お前おもしろいな」と言わせる', pts: 20, cat: '相手から来た', tier: 'epic' },
+  { label: '尾崎さんの黒歴史 or 恥ずかしい話を引き出す', pts: 25, cat: '掘り起こし', tier: 'epic' },
+  { label: '尾崎さんに秘密を打ち明けてもらう', pts: 30, cat: '掘り起こし', tier: 'legend' },
+  { label: '尾崎さんのあだ名を自分で命名して定着させる', pts: 35, cat: '過激', tier: 'legend' },
+  { label: '尾崎さんにものまねorギャグをやらせる', pts: 40, cat: '過激', tier: 'legend' },
+  { label: '尾崎さんと2人でコンビ芸・掛け合いをする', pts: 45, cat: '過激', tier: 'legend' },
+  { label: '尾崎さんを膝枕する（or される）', pts: 50, cat: '伝説', tier: 'god' },
+  { label: '尾崎さんに「俺の弟子にしてやる」と言わせる', pts: 60, cat: '伝説', tier: 'god' },
+  { label: '尾崎さんが「こいつとまた飲みたい」と友達に言う現場を目撃される', pts: 80, cat: '伝説', tier: 'god' },
+  { label: '尾崎さんに「今日一番おもしろかった」と言わせる', pts: 100, cat: '神', tier: 'god' },
+];
+
+const tierLabel = { normal: '普通', good: 'グッド', great: 'すごい', epic: 'エピック', legend: '伝説', god: '🔥神' };
+
+function ptsColor(pts) {
+  if (pts >= 80) return '#ff5050';
+  if (pts >= 50) return '#ffb432';
+  if (pts >= 30) return '#aa64ff';
+  if (pts >= 15) return '#5096ff';
+  if (pts >= 5) return '#50c878';
+  return '#888';
+}
+
+let players = [];
+let scores = {};
+let active = null;
+
+function addPlayer() {
+  const inp = document.getElementById('new-name');
+  const n = inp.value.trim();
+  if (!n || players.includes(n)) { inp.value = ''; return; }
+  players.push(n);
+  scores[n] = {};
+  inp.value = '';
+  if (!active) active = n;
+  render();
+}
+
+function setActive(name) { active = name; render(); }
+
+function toggle(idx) {
+  if (!active) return;
+  scores[active][idx] = !scores[active][idx];
+  render();
+}
+
+function getTotal(p) {
+  return items.reduce((s, item, i) => s + (scores[p]?.[i] ? item.pts : 0), 0);
+}
+
+function render() {
+  // players
+  const pr = document.getElementById('player-row');
+  pr.innerHTML = players.length
+    ? players.map(p => `<button class="player-chip ${p===active?'active':''}" onclick="setActive('${p}')">${p}</button>`).join('')
+    : '<span style="font-size:13px;color:var(--muted);">まだ誰もいない…名前を入れてね</span>';
+
+  // table
+  const body = document.getElementById('score-body');
+  body.innerHTML = items.map((item, i) => {
+    const done = active && scores[active]?.[i];
+    const checks = players.length
+      ? players.map(p => {
+          const isMe = p === active;
+          const checked = scores[p]?.[i];
+          return `<button class="check-btn${isMe?'':' disabled'}" onclick="${isMe?`toggle(${i})`:''}" title="${p}">${checked ? '✅' : '⬜'}</button>`;
+        }).join('')
+      : '<span style="font-size:12px;color:var(--muted);">—</span>';
+    return `<tr>
+      <td style="${done?'opacity:0.45':''}">
+        <div class="item-name">${item.label}</div>
+        <div class="item-meta">
+          <span class="tier-badge t-${item.tier}">${tierLabel[item.tier]}</span>
+          <span class="cat-label">${item.cat}</span>
+        </div>
+      </td>
+      <td class="pts-cell"><span class="pts" style="color:${ptsColor(item.pts)}">+${item.pts}</span></td>
+      <td class="check-cell">${checks}</td>
+    </tr>`;
+  }).join('');
+
+  // scoreboard
+  const tw = document.getElementById('totals-wrap');
+  if (!players.length) {
+    tw.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:0.5rem;">参加者を追加するとスコアが出るよ</div>';
+    return;
+  }
+  const sorted = [...players].map(p => ({ name: p, total: getTotal(p) })).sort((a,b) => b.total - a.total);
+  tw.innerHTML = sorted.map((p, rank) => `
+    <div class="total-card${p.name===active?' me':''}">
+      <div class="total-name">${rank===0?'👑 ':''}${p.name}</div>
+      <div class="total-pts">${p.total}<span> 点</span></div>
+    </div>
+  `).join('');
+}
+
+render();
+</script>
+</body>
+</html>
